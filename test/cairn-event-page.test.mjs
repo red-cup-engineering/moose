@@ -58,3 +58,24 @@ test("MOOSE requires the declared CAIRN event encoder and defers its event bound
   assert.throws(() => createMooseCairnEventPage({ ...options, match: "/social/inbox" }), /exact non-protocol route/u);
   await assert.rejects(createMooseCairnEventPage(options).read({}), /bounded admitted event/u);
 });
+
+test("MOOSE retains the selected document options with old and new CAIRN FARS readers", async () => {
+  const signcraft = new KnowledgeBase().articulate("observation", "received", "source");
+  const seen = [];
+  const fars = composeCairnFars({ signcraft, authorizeRead: request => {
+    seen.push(request.options);
+    return true;
+  } });
+  const { bindSigncraftDocument, ...legacyFars } = fars;
+  for (const cairn of [fars, legacyFars]) {
+    const documentOptions = { references: [] };
+    const page = createMooseCairnEventPage({
+      match, cairn, principal: "world-reader", documentOptions,
+      projectEvent: document => ({ data: document.id }),
+    });
+    documentOptions.references.push("later");
+    const response = await page.read({});
+    assert.equal(response.status, 200);
+  }
+  assert.deepEqual(seen, Array.from({ length: 4 }, () => ({ references: [] })));
+});
