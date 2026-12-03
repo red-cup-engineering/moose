@@ -302,6 +302,17 @@ after a separate `authorizePublicRead({context, resource:
 repository links say authorization is required, and POST-only interfaces are
 described, never shown as links.
 
+### Authorized Markdown for source pages
+
+Pass `markdown: createLivingWebMarkdownProjection(options)` to
+`createMooseApplication` or `createMooseSite` to offer `text/markdown` at the
+same page URL. Import the factory from
+`@red-cup-engineering/living-web-server/markdown` and install the Markdown
+codec admitted by your TUFTE version. HTML and JSON remain available. An
+individual page can use `markdown: false` to keep the original representations.
+Living Web checks the original public-read authority before calling a page
+reader, and explicit `produces` routes keep their declared media types.
+
 ### Native routes for FeltOS
 
 `site.resources` lists exact routes a native host (FeltOS) may mount: the

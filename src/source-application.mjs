@@ -6,7 +6,7 @@ import { createLivingWebServer } from "@red-cup-engineering/living-web-server/fe
  * independently commissioned ActivityPub provider.
  */
 export function createMooseApplication({
-  origin, home, pages = [], authorizePublicRead, document,
+  origin, home, pages = [], authorizePublicRead, document, markdown,
 } = {}) {
   if (!Array.isArray(pages)) throw new TypeError("MOOSE application pages must be source declarations");
   const paths = new Set(home === undefined ? [] : ["/"]);
@@ -24,5 +24,5 @@ export function createMooseApplication({
     paths.add(route);
     return Object.freeze({ ...page, name });
   });
-  return createLivingWebServer({ origin, home, pages: admitted, authorizePublicRead, document });
+  return createLivingWebServer({ origin, home, pages: admitted, authorizePublicRead, document, markdown });
 }
