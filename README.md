@@ -182,7 +182,7 @@ Consumer tests for MOOSE live in the consumer's repository, not here.
 | `./public-readers` | `createMoosePublicReaders` | Optional peer ActivityPub Services. |
 | `.` | `createMooseSite`, `createMooseApplication`, `createMoosePublicReaders`, `createMooseEngine`, `serveMooseSites` | Optional peers ActivityPub Server and ActivityPub Services. |
 | `./local-node` | `commissionLocalMooseSite` | Optional peer ActivityPub Services; original private-key and journal custody. |
-| `./cairn-pages` | `createMooseCairnPage` | A host-bound CAIRN `cairn.fars/v1` reader. |
+| `./cairn-pages` | `createMooseCairnPage`, `createMooseCairnEventPage` | A host-bound CAIRN `cairn.fars/v1` reader. |
 | `./cairn-file-claims` | CAIRN's finite file-claim functions, unwrapped | The host's finite selection and reader policies. |
 | `serve-moose` (bin) | Managed host CLI | The `.` peers and JavaScript File Services. |
 
@@ -317,6 +317,10 @@ host's, and FeltOS's root cannot be taken by MOOSE.
 projectDocument})` turns a host-bound CAIRN reader into one page for
 `createMooseSite({pages})`. CAIRN authorizes the host's principal before reading;
 the projection is bounded to 64 tiles and 128 KiB of admitted JSON.
+`createMooseCairnEventPage({match, cairn, principal, documentOptions,
+projectEvent})` serves an authorized document projection as one bounded
+`text/event-stream` response. It uses the same page authority and source
+principal, and CAIRN encodes the event through its networking codec.
 `./cairn-file-claims` forwards CAIRN's `readCairnFiniteFileClaims`,
 `encodeCairnFiniteFileClaims` and `admitCairnFiniteFileClaims` unchanged.
 

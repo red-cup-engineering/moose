@@ -8,15 +8,9 @@
  */
 const EXACT = /^\/[a-z0-9](?:[a-z0-9/_-]*[a-z0-9])?$/u;
 const MAX_PAGE_BYTES = 128 * 1024;
+const EVENT_STREAM = "text/event-stream";
 
-/**
- * Bind one already-authorized SignCraft document reading through CAIRN to
- * a source-specific TUFTE projection supplied by the publishing consumer.
- * principal is host-selected, never read from request query or headers.
- */
-export function createMooseCairnPage({
-  match, cairn, principal, documentOptions = {}, projectDocument,
-} = {}) {
+function cairnDocumentReader({ match, cairn, principal, documentOptions = {} }) {
   if (typeof match !== "string" || !EXACT.test(match) ||
       match.includes("//") || match.split("/").some(part => part === "." || part === "..") ||
       match === "/actors" || match.startsWith("/actors/") ||
@@ -33,11 +27,21 @@ export function createMooseCairnPage({
   if (typeof principal !== "string" || !principal.trim()) {
     throw new TypeError("MOOSE CAIRN principal must be selected by the host");
   }
-  if (typeof projectDocument !== "function") {
-    throw new TypeError("MOOSE CAIRN needs the original TUFTE document projection");
-  }
   if (documentOptions === null || typeof documentOptions !== "object" || Array.isArray(documentOptions)) {
     throw new TypeError("MOOSE CAIRN document options must be a record");
+  }
+  return { match, cairn, readDocument: () => cairn.readSigncraft({ principal, options: documentOptions }) };
+}
+
+/**
+ * Bind one SignCraft document reading through CAIRN to a source-provided TUFTE
+ * projection. Both presentation and source authority are checked on each read.
+ */
+export function createMooseCairnPage(options = {}) {
+  const { match, readDocument } = cairnDocumentReader(options);
+  const { projectDocument } = options;
+  if (typeof projectDocument !== "function") {
+    throw new TypeError("MOOSE CAIRN needs the original TUFTE document projection");
   }
   return Object.freeze({
     match,
@@ -45,7 +49,7 @@ export function createMooseCairnPage({
     read: async context => {
       // CAIRN alone consults the original SignCraft source-authorized reader.
       // The LWS site also checks authorizePublicRead BEFORE calling this page.
-      const document = await cairn.readSigncraft({ principal, options: documentOptions });
+      const document = await readDocument();
       const page = await projectDocument(document, context);
       if (!page || typeof page.title !== "string" || !page.title.trim() ||
           !Array.isArray(page.tiles) || page.tiles.length > 64) {
@@ -71,6 +75,28 @@ export function createMooseCairnPage({
         throw new TypeError("MOOSE CAIRN serialized projection must retain one bounded TUFTE page");
       }
       return admitted;
+    },
+  });
+}
+
+/** Bind one source-admitted document to a single CAIRN-encoded SSE event. */
+export function createMooseCairnEventPage(options = {}) {
+  const { match, cairn, readDocument } = cairnDocumentReader(options);
+  const { projectEvent } = options;
+  if (typeof projectEvent !== "function" || typeof cairn.encode !== "function" ||
+      !Array.isArray(cairn.codecs) ||
+      !cairn.codecs.some(entry => entry.mediaType === EVENT_STREAM && entry.layer === "network" && entry.encode === true)) {
+    throw new TypeError("MOOSE CAIRN event page requires the network codec and a source event projection");
+  }
+  return Object.freeze({
+    match,
+    name: "cairn-signcraft-event",
+    produces: Object.freeze([EVENT_STREAM]),
+    read: async context => {
+      const value = await projectEvent(await readDocument(), context);
+      return new Response(cairn.encode({ mediaType: EVENT_STREAM, value }), {
+        headers: { "content-type": EVENT_STREAM, "cache-control": "no-store" },
+      });
     },
   });
 }
