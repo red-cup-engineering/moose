@@ -12,6 +12,15 @@ const EXACT = /^\/[a-z0-9](?:[a-z0-9/_-]*[a-z0-9])?$/u;
 const MAX_PAGE_BYTES = 128 * 1024;
 const EVENT_STREAM = "text/event-stream";
 
+async function readPublicSource(read) {
+  try {
+    return await read();
+  } catch (error) {
+    if (error?.code === "CAIRN_FARS_SOURCE_READ_UNAVAILABLE") return null;
+    throw error;
+  }
+}
+
 function cairnPageBinding({ match, cairn, principal }) {
   if (typeof match !== "string" || !EXACT.test(match) ||
       match.includes("//") || match.split("/").some(part => part === "." || part === "..") ||
@@ -63,7 +72,8 @@ export function createMooseCairnPage(options = {}) {
     read: async context => {
       // CAIRN alone consults the original SignCraft source-authorized reader.
       // The LWS site also checks authorizePublicRead BEFORE calling this page.
-      const document = await readDocument();
+      const document = await readPublicSource(readDocument);
+      if (document === null) return null;
       const page = await projectDocument(document, context);
       if (!page || typeof page.title !== "string" || !page.title.trim() ||
           !Array.isArray(page.tiles) || page.tiles.length > 64) {
@@ -107,7 +117,9 @@ export function createMooseCairnEventPage(options = {}) {
     name: "cairn-signcraft-event",
     produces: Object.freeze([EVENT_STREAM]),
     read: async context => {
-      const value = await projectEvent(await readDocument(), context);
+      const document = await readPublicSource(readDocument);
+      if (document === null) return null;
+      const value = await projectEvent(document, context);
       return new Response(cairn.encode({ mediaType: EVENT_STREAM, value }), {
         headers: { "content-type": EVENT_STREAM, "cache-control": "no-store" },
       });
@@ -131,8 +143,12 @@ export function createMooseCairnClaimsPage(options = {}) {
     match,
     name: "cairn-signcraft-claims",
     produces: Object.freeze([mediaType]),
-    read: async () => new Response(cairn.encode({ mediaType: "application/json", value: await readClaims() }), {
-      headers: { "content-type": mediaType, "cache-control": "no-store" },
-    }),
+    read: async () => {
+      const value = await readPublicSource(readClaims);
+      if (value === null) return null;
+      return new Response(cairn.encode({ mediaType: "application/json", value }), {
+        headers: { "content-type": mediaType, "cache-control": "no-store" },
+      });
+    },
   });
 }
