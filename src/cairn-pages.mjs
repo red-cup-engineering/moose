@@ -11,6 +11,8 @@ import { retainedCarrier } from "@red-cup-engineering/semiotic-content-address-s
 const EXACT = /^\/[a-z0-9](?:[a-z0-9/_-]*[a-z0-9])?$/u;
 const MAX_PAGE_BYTES = 128 * 1024;
 const EVENT_STREAM = "text/event-stream";
+const JSON_MEDIA = "application/json";
+const MAX_CONTINUATION_LENGTH = 512;
 
 async function readPublicSource(read) {
   try {
@@ -131,24 +133,66 @@ export function createMooseCairnEventPage(options = {}) {
 /** Serve the World-selected native claim page under its own public admission. */
 export function createMooseCairnClaimsPage(options = {}) {
   const { match, cairn, principal } = cairnPageBinding(options);
-  const { compactClaims } = options;
+  const { followContinuation = false, ...compactClaims } = options.compactClaims ?? {};
   const mediaType = "application/ld+json";
+  if (typeof followContinuation !== "boolean") {
+    throw new TypeError("MOOSE CAIRN claim continuation must be selected by the World");
+  }
   if (typeof cairn.bindSigncraftClaimsCompact !== "function" || typeof cairn.encode !== "function" ||
       !Array.isArray(cairn.codecs) ||
-      !cairn.codecs.some(entry => entry.mediaType === "application/json" && entry.encode === true)) {
+      !cairn.codecs.some(entry => entry.mediaType === JSON_MEDIA && entry.encode === true)) {
     throw new TypeError("MOOSE CAIRN claims page requires the native compact reader and JSON codec");
   }
-  const readClaims = cairn.bindSigncraftClaimsCompact({ ...compactClaims, principal });
+  if (followContinuation && (typeof cairn.bindSigncraftClaimsContinuation !== "function" ||
+      typeof cairn.decode !== "function" ||
+      !cairn.codecs.some(entry => entry.mediaType === JSON_MEDIA && entry.decode === true))) {
+    throw new TypeError("MOOSE CAIRN continuation requires the native continuation reader and JSON decoder");
+  }
+  const request = { ...compactClaims, principal };
+  const readClaims = followContinuation
+    ? cairn.bindSigncraftClaimsContinuation(request)
+    : cairn.bindSigncraftClaimsCompact(request);
   return Object.freeze({
     match,
     name: "cairn-signcraft-claims",
     produces: Object.freeze([mediaType]),
-    read: async () => {
-      const value = await readPublicSource(readClaims);
+    read: async context => {
+      const headers = { "cache-control": "no-store" };
+      let pending;
+      if (followContinuation) {
+        const { searchParams } = new URL(context.request.url);
+        const tokens = searchParams.getAll("cursor");
+        if (tokens.length > 0) {
+          try {
+            if (tokens.length !== 1 || tokens[0].length > MAX_CONTINUATION_LENGTH)
+              return new Response(null, { status: 400, headers });
+            const cursor = cairn.decode({ mediaType: JSON_MEDIA, carrier: tokens[0] });
+            if (cursor === null) return new Response(null, { status: 400, headers });
+            pending = readClaims(cursor);
+          } catch (error) {
+            if (!(error instanceof TypeError || error instanceof RangeError || error instanceof SyntaxError)) throw error;
+            return new Response(null, { status: 400, headers });
+          }
+        }
+      }
+      let value;
+      try {
+        value = await readPublicSource(() => pending ?? readClaims());
+      } catch (error) {
+        if (followContinuation && pending !== undefined &&
+            error?.code === "SIGNCRAFT_CLAIM_CONTINUATION_UNAVAILABLE")
+          return new Response(null, { status: 409, headers });
+        throw error;
+      }
       if (value === null) return null;
-      return new Response(cairn.encode({ mediaType: "application/json", value }), {
-        headers: { "content-type": mediaType, "cache-control": "no-store" },
-      });
+      headers["content-type"] = mediaType;
+      const cursor = value.continuation?.["@value"];
+      if (followContinuation && cursor != null) {
+        const token = cairn.encode({ mediaType: JSON_MEDIA, value: cursor });
+        const query = new URLSearchParams({ cursor: token });
+        headers.link = `<${match}?${query}>; rel="next"`;
+      }
+      return new Response(cairn.encode({ mediaType: JSON_MEDIA, value }), { headers });
     },
   });
 }

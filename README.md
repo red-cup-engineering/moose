@@ -182,7 +182,7 @@ Consumer tests for MOOSE live in the consumer's repository, not here.
 | `./public-readers` | `createMoosePublicReaders` | Optional peer ActivityPub Services. |
 | `.` | `createMooseSite`, `createMooseApplication`, `createMoosePublicReaders`, `createMooseEngine`, `serveMooseSites` | Optional peers ActivityPub Server and ActivityPub Services. |
 | `./local-node` | `commissionLocalMooseSite` | Optional peer ActivityPub Services; original private-key and journal custody. |
-| `./cairn-pages` | `createMooseCairnPage`, `createMooseCairnEventPage` | A host-bound CAIRN `cairn.fars/v1` reader. |
+| `./cairn-pages` | `createMooseCairnPage`, `createMooseCairnEventPage`, `createMooseCairnClaimsPage` | A host-bound CAIRN `cairn.fars/v1` reader. |
 | `./cairn-file-claims` | CAIRN's finite file-claim functions, unwrapped | The host's finite selection and reader policies. |
 | `serve-moose` (bin) | Managed host CLI | The `.` peers and JavaScript File Services. |
 
@@ -321,6 +321,17 @@ the projection is bounded to 64 tiles and 128 KiB of admitted JSON.
 projectEvent})` serves an authorized document projection as one bounded
 `text/event-stream` response. It uses the same page authority and source
 principal, and CAIRN encodes the event through its networking codec.
+
+`createMooseCairnClaimsPage({match, cairn, principal, compactClaims})` serves a
+host-selected SignCraft claim page as `application/ld+json`. The World can
+enable pagination with `compactClaims.followContinuation: true` in a selection
+that specifies no starting cursor. An enabled page includes a `Link` header
+with `rel="next"` when SignCraft supplies a continuation. The next request
+retains the World’s principal, claim selection, and page limit. An invalid
+cursor returns 400. A cursor rejected by the original SignCraft snapshot or
+selection returns 409. Start at the same path without a cursor to read the
+current snapshot.
+
 `./cairn-file-claims` forwards CAIRN's `readCairnFiniteFileClaims`,
 `encodeCairnFiniteFileClaims` and `admitCairnFiniteFileClaims` unchanged.
 
