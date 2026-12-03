@@ -28,7 +28,7 @@ function publicItems(readout) {
 export function createMooseSite({
   origin, provider,
   authorizePublicRead, pages = [], kv, queue, release, custodyRoot,
-  basePath = "/", publicSite, tufteTheme, readPublicResources,
+  basePath = "/", publicSite, tufteTheme, readPublicResources, markdown,
 } = {}) {
   const address = new URL(origin);
   if (address.origin !== origin || address.pathname !== "/" ||
@@ -130,7 +130,7 @@ export function createMooseSite({
   };
   const sourcePageRoutes = exactPublicPageRoutes(pages, { basePath, sectionRoot: section !== null });
   const website = createMooseApplication({
-    origin, authorizePublicRead,
+    origin, authorizePublicRead, markdown,
     // Use the one source-authorized LWS/TUFTE renderer: no second app boundary.
     ...(tufteTheme === undefined ? {} : { document: { theme: tufteTheme } }),
     ...(basePath === "/" ? { home: readHome } : {}),
