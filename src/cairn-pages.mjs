@@ -10,7 +10,7 @@ const EXACT = /^\/[a-z0-9](?:[a-z0-9/_-]*[a-z0-9])?$/u;
 const MAX_PAGE_BYTES = 128 * 1024;
 const EVENT_STREAM = "text/event-stream";
 
-function cairnDocumentReader({ match, cairn, principal, documentOptions = {} }) {
+function cairnPageBinding({ match, cairn, principal }) {
   if (typeof match !== "string" || !EXACT.test(match) ||
       match.includes("//") || match.split("/").some(part => part === "." || part === "..") ||
       match === "/actors" || match.startsWith("/actors/") ||
@@ -21,11 +21,20 @@ function cairnDocumentReader({ match, cairn, principal, documentOptions = {} }) 
         .some(prefix => match === prefix || match.startsWith(prefix + "/"))) {
     throw new TypeError("MOOSE CAIRN page requires one exact non-protocol route");
   }
-  if (cairn?.kind !== "cairn.fars/v1" || typeof cairn.readSigncraft !== "function") {
-    throw new TypeError("MOOSE requires original CAIRN FARS document reader");
+  if (cairn?.kind !== "cairn.fars/v1") {
+    throw new TypeError("MOOSE requires original CAIRN FARS reader");
   }
   if (typeof principal !== "string" || !principal.trim()) {
     throw new TypeError("MOOSE CAIRN principal must be selected by the host");
+  }
+  return { match, cairn, principal };
+}
+
+function cairnDocumentReader(options) {
+  const { match, cairn, principal } = cairnPageBinding(options);
+  const { documentOptions = {} } = options;
+  if (typeof cairn.readSigncraft !== "function") {
+    throw new TypeError("MOOSE requires original CAIRN FARS document reader");
   }
   if (documentOptions === null || typeof documentOptions !== "object" || Array.isArray(documentOptions)) {
     throw new TypeError("MOOSE CAIRN document options must be a record");
@@ -98,5 +107,27 @@ export function createMooseCairnEventPage(options = {}) {
         headers: { "content-type": EVENT_STREAM, "cache-control": "no-store" },
       });
     },
+  });
+}
+
+
+/** Serve the World-selected native claim page under its own public admission. */
+export function createMooseCairnClaimsPage(options = {}) {
+  const { match, cairn, principal } = cairnPageBinding(options);
+  const { compactClaims } = options;
+  const mediaType = "application/ld+json";
+  if (typeof cairn.bindSigncraftClaimsCompact !== "function" || typeof cairn.encode !== "function" ||
+      !Array.isArray(cairn.codecs) ||
+      !cairn.codecs.some(entry => entry.mediaType === "application/json" && entry.encode === true)) {
+    throw new TypeError("MOOSE CAIRN claims page requires the native compact reader and JSON codec");
+  }
+  const readClaims = cairn.bindSigncraftClaimsCompact({ ...compactClaims, principal });
+  return Object.freeze({
+    match,
+    name: "cairn-signcraft-claims",
+    produces: Object.freeze([mediaType]),
+    read: async () => new Response(cairn.encode({ mediaType: "application/json", value: await readClaims() }), {
+      headers: { "content-type": mediaType, "cache-control": "no-store" },
+    }),
   });
 }
