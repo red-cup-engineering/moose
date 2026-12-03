@@ -79,3 +79,25 @@ test("MOOSE retains the selected document options with old and new CAIRN FARS re
   }
   assert.deepEqual(seen, Array.from({ length: 4 }, () => ({ references: [] })));
 });
+
+test("MOOSE hides a classified CAIRN refusal and preserves unrelated source failures", async () => {
+  const fars = composeCairnFars({ signcraft: new KnowledgeBase(), authorizeRead: () => true });
+  const refusal = Object.assign(new Error("source grant revoked"), {
+    code: "CAIRN_FARS_SOURCE_READ_UNAVAILABLE",
+  });
+  for (const [error, status] of [[refusal, 404], [new Error("source failed"), 500]]) {
+    const cairn = { ...fars, bindSigncraftDocument: undefined,
+      readSigncraft: async () => { throw error; } };
+    const page = createMooseCairnEventPage({ cairn, match, principal: "reader",
+      projectEvent: () => assert.fail("a failed source read must not reach projection") });
+    const application = createMooseApplication({
+      origin, pages: [page], authorizePublicRead: () => true,
+    });
+    const response = await application.fetch(new Request(origin + match, { headers: { accept: mediaType } }));
+    assert.equal(response.status, status);
+    if (status === 404) {
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(await response.text(), "");
+    }
+  }
+});
