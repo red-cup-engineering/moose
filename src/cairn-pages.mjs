@@ -1,3 +1,5 @@
+import { retainedCarrier } from "@red-cup-engineering/semiotic-content-address-system";
+
 /**
  * Source-owned MOOSE consumer of the original CAIRN FARS knowledge port.
  * Returns ONE page declaration for createMooseSite({ pages }), not a second
@@ -39,7 +41,10 @@ function cairnDocumentReader(options) {
   if (documentOptions === null || typeof documentOptions !== "object" || Array.isArray(documentOptions)) {
     throw new TypeError("MOOSE CAIRN document options must be a record");
   }
-  return { match, cairn, readDocument: () => cairn.readSigncraft({ principal, options: documentOptions }) };
+  const readDocument = typeof cairn.bindSigncraftDocument === "function"
+    ? cairn.bindSigncraftDocument({ principal, options: documentOptions })
+    : cairn.readSigncraft.bind(cairn, { principal, options: retainedCarrier(documentOptions) });
+  return { match, cairn, readDocument };
 }
 
 /**
