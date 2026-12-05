@@ -118,12 +118,15 @@ package-registry read permission.
 | [`gaming`](https://github.com/red-cup-engineering/gaming) | `@red-cup-engineering/gaming` | Concurrent proposal admission. | Runtime dependency used by the original MUD engine. |
 | [`activitypub-server`](https://github.com/red-cup-engineering/activitypub-server) | `@red-cup-engineering/activitypub-server` | The managed ActivityPub multi-site host. | Optional peer, for `.` and `serve-moose`. |
 | [`activitypub-engineering-services-section`](https://github.com/red-cup-engineering/activitypub-engineering-services-section) | `@red-cup-engineering/activitypub-engineering-services-section` | The ActivityPub services section: AS2, signed federation, journal ownership, public posts. | Optional peer, for `./fetch`, `./public-readers`, `./local-node` and `.`. |
+| [`a2a-engine`](https://github.com/red-cup-engineering/a2a-engine) | `@red-cup-engineering/a2a-engine` | A2A vocabulary, wire codec, Task store and Agent Card signing. | Optional peer, for `./protocol/operation-agent`. |
+| [`json-engine`](https://github.com/red-cup-engineering/json-engine) | `@red-cup-engineering/json-engine` | Canonical JSON, CloudEvents forming and validation, JSON Patch. | Runtime dependency; `./protocol/occurrence-event` forms events through `./form-cloudevent`. |
+| [`ucan-invocation-verification-service`](https://github.com/red-cup-engineering/ucan-invocation-verification-service) | `@red-cup-engineering/ucan-invocation-verification-service` | UCAN 0.9.1 invocation verification and its receipt. | Not a dependency. The host passes its `verifyUcanInvocation` to `./protocol/delegated-admission`. |
 | [`computer-data-engineering-services-section`](https://github.com/red-cup-engineering/computer-data-engineering-services-section) | `@red-cup-engineering/computer-data-engineering-services-section` | The data services section. | Runtime dependency (`./four`). |
 
 Runtime dependencies include Living Web Server, CAIRN, SignCraft, Gaming and
 the original data, content-address, JSON, cryptographic and URI suppliers used
-by the MUD core. Optional peers are ActivityPub Server, ActivityPub Services and
-JavaScript File Services.
+by the MUD core. Optional peers are ActivityPub Server, ActivityPub Services,
+JavaScript File Services and A2A Engine.
 [`package.json`](package.json) contains the exact selections.
 
 Where each is mounted in the Group's repository tree:
@@ -184,12 +187,28 @@ Consumer tests for MOOSE live in the consumer's repository, not here.
 | `./local-node` | `commissionLocalMooseSite` | Optional peer ActivityPub Services; original private-key and journal custody. |
 | `./cairn-pages` | `createMooseCairnPage`, `createMooseCairnEventPage`, `createMooseCairnClaimsPage` | A host-bound CAIRN `cairn.fars/v1` reader. |
 | `./cairn-file-claims` | CAIRN's finite file-claim functions, unwrapped | The host's finite selection and reader policies. |
+| `./protocol/world-act` | `worldAct`, `worldActFace`, `worldActFaces`, `joinWorldActFaces`, `readWorldActLane` | Nothing; the host stores the faces it wants to keep. |
+| `./protocol/operation-agent` | `worldAgentCard`, `selectWorldOperation`, `worldAgentTask` | Optional peer A2A Engine; a gateway binding, the installed catalogue and the World library’s result interpreter. |
+| `./protocol/delegated-admission` | `worldOperationCapability`, `admitDelegatedWorldCall` | The UCAN owner’s `verifyUcanInvocation`, its authority and revocation observer, and the World’s owning account. |
+| `./protocol/occurrence-event` | `worldSpeechEvent`, `worldActionEvent`, `worldCallEvent` | The World’s absolute URI; the host selects a delivery channel. |
+| `./protocol/node-profile` | `declareProtocolProfile`, `createMooseProtocolProfilePage`, `MOOSE_PROTOCOL_BINDINGS` | Owner editions and receiving evidence for each declared binding. |
 | `serve-moose` (bin) | Managed host CLI | The `.` peers and JavaScript File Services. |
 
 The World family binds SignCraft's Cell provider through static ES modules.
 The Fetch and geometry entries keep separate portable import closures. Hosting and
 federation packages are exact optional peers; a Fetch-only consumer (a Worker,
 ASSIST) starts no listener, key custody or CAIRN host.
+
+## ActivityPub++ composition
+
+One act in a World keeps the identity the World already gave it, and each protocol gives it a face through that protocol’s owner. `./protocol/*` holds the mappings between them. [ActivityPub++ composition in MOOSE](specifications/protocol-composition.md)
+
+- **Agent work.** `worldAgentCard` lists a World’s installed operations as A2A skills on the Agent Card of its one ActivityPub Actor. `selectWorldOperation` turns an admitted A2A Message into one gateway call, and `worldAgentTask` reads the gateway’s observation as an A2A Task. A pending or indeterminate call is never reported as finished. The World’s interpreter is not handed the session, the hand or the bearer, and no Task carries them.
+- **Delegated authority.** `admitDelegatedWorldCall` names the exact UCAN capability for one World operation, has the UCAN owner verify the proof against current revocation, and returns a premise. The host’s ordinary authorization still decides.
+- **Events.** `worldSpeechEvent`, `worldActionEvent` and `worldCallEvent` form CloudEvents 1.0.2 events from acts the World already holds, through JSON Services. The same reading of the same act always forms the same event, and one `source` and `id` never name two different events. A World tick is not a civil time, so only a gateway call carries `time`.
+- **Declaration.** `declareProtocolProfile` lists a binding as supported only with its standard edition, owner edition, limits and receiving evidence; anything else is listed as unqualified.
+
+These modules store nothing, deliver nothing and verify no signature. Only `./protocol/operation-agent` needs the A2A Engine peer; the other four load without it. The A2A HTTP face, the Task store, UCAN verification, CloudEvents validation and delivery stay with their owners and the host.
 
 ## Worlds and World history
 
@@ -408,6 +427,9 @@ clause for each observation. [Acceptance specification](specification/node-accep
   the governing requirement (M-DIM, M-THING, M-OCC, M-MOD, M-LEDGER, M-MSG,
   M-CHAN, M-ACTOR, M-DIST, M-REC, M-FMT, M-AUTO), its theory and what is still
   open.
+- [ActivityPub++ composition in MOOSE](specifications/protocol-composition.md):
+  the World act and its protocol faces (M-ACT, M-AGENT, M-DELEG, M-EVENT,
+  M-PROFILE), the module contracts and the staged plan.
 - [World and history migration](specifications/world-history-migration.md).
 - [Native public outbox wire](specifications/native-public-outbox-wire.md).
 - [World host coordination ingress](specifications/world-host/coordination-ingress.md).

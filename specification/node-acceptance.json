@@ -49,6 +49,72 @@
       "claim": "Through the managed MOOSE host, an actor can publish and edit a Note, recover it through the protocol and human page after restart, and delete it. Anonymous writes are refused.",
       "specRef": "specifications/native-public-outbox-wire.md#receiving",
       "file": "examples/local-outbox-history.test.mjs", "test": "a commissioned MOOSE node reads an edited note on page two after restart and retracts it on delete"
+    },
+    {
+      "id": "MOOSE-ACT-JOIN", "role": "source", "kind": "invariant",
+      "claim": "Joining two cross-references of one World act in either order, or twice, gives the same record.",
+      "specRef": "specifications/protocol-composition.md#laws",
+      "file": "test/protocol-world-act.test.mjs", "test": "Joining two cross-references of the same act in either order, or twice, gives the same record"
+    },
+    {
+      "id": "MOOSE-ACT-LANES", "role": "source", "kind": "invariant",
+      "claim": "One gateway call is the same act in the agent-work, events and delegation lanes, and each lane keeps its own identity and state word.",
+      "specRef": "specifications/protocol-composition.md#laws",
+      "file": "test/protocol-composition.test.mjs", "test": "One gateway call is one act in the agent-work, events and delegation lanes, and each lane keeps its own identity and state"
+    },
+    {
+      "id": "MOOSE-AGENT-CARD", "role": "source", "kind": "refusal",
+      "claim": "An Agent Card whose operations differ from the catalogue of its gateway binding refuses.",
+      "specRef": "specifications/protocol-composition.md#protocoloperation-agent",
+      "file": "test/protocol-operation-agent.test.mjs", "test": "A catalogue that differs from the binding refuses"
+    },
+    {
+      "id": "MOOSE-AGENT-TASK", "role": "source", "kind": "invariant",
+      "claim": "A pending gateway call reads as a submitted Task that has the statement's identity and is not final.",
+      "specRef": "specifications/protocol-composition.md#protocoloperation-agent",
+      "file": "test/protocol-operation-agent.test.mjs", "test": "A pending call reads as a submitted Task that has the statement's identity and is not final"
+    },
+    {
+      "id": "MOOSE-AGENT-DISCLOSURE", "role": "source", "kind": "refusal",
+      "claim": "No part of a Task carries the session, the hand or the bearer of the native result, and an output that copies one refuses.",
+      "specRef": "specifications/protocol-composition.md#protocoloperation-agent",
+      "file": "test/protocol-operation-agent.test.mjs", "test": "No part of the Task carries the session, the hand or the bearer"
+    },
+    {
+      "id": "MOOSE-DELEG-PREMISE", "role": "source", "kind": "invariant",
+      "claim": "A delegated admission is a premise: nothing in it says the act is allowed.",
+      "specRef": "specifications/protocol-composition.md#protocoldelegated-admission",
+      "file": "test/protocol-delegated-admission.test.mjs", "test": "Nothing in a delegated admission says the act is allowed: no member, word or boolean means granted"
+    },
+    {
+      "id": "MOOSE-DELEG-CAPABILITY", "role": "source", "kind": "refusal",
+      "claim": "A UCAN receipt for another World, operation or exact call refuses.",
+      "specRef": "specifications/protocol-composition.md#protocoldelegated-admission",
+      "file": "test/protocol-delegated-admission.test.mjs", "test": "A delegated admission refuses a receipt for another World, another operation, or another call under exact"
+    },
+    {
+      "id": "MOOSE-EVENT-IDENTITY", "role": "source", "kind": "invariant",
+      "claim": "Two acts with equal content form events with different identities, and the same reading of one act forms equal bytes.",
+      "specRef": "specifications/protocol-composition.md#protocoloccurrence-event",
+      "file": "test/protocol-occurrence-event.test.mjs", "test": "Two acts with equal content give different event identities"
+    },
+    {
+      "id": "MOOSE-EVENT-DISCLOSURE", "role": "source", "kind": "invariant",
+      "claim": "A call event formed from a terminal outcome carries no bearer, session, hand, principal, nonce, input or result.",
+      "specRef": "specifications/protocol-composition.md#protocoloccurrence-event",
+      "file": "test/protocol-occurrence-event.test.mjs", "test": "A call event built from a terminal outcome carries no bearer, session, hand, principal, nonce, input or result"
+    },
+    {
+      "id": "MOOSE-PROFILE-EVIDENCE", "role": "source", "kind": "invariant",
+      "claim": "A protocol binding without receiving evidence is declared as unqualified and never as supported.",
+      "specRef": "specifications/protocol-composition.md#protocolnode-profile",
+      "file": "test/protocol-node-profile.test.mjs", "test": "A binding without receiving evidence appears as unqualified and never as supported"
+    },
+    {
+      "id": "MOOSE-PROFILE-ONCE", "role": "source", "kind": "refusal",
+      "claim": "A node declares one binding for a responsibility; a second refuses.",
+      "specRef": "specifications/protocol-composition.md#protocolnode-profile",
+      "file": "test/protocol-node-profile.test.mjs", "test": "A duplicate responsibility refuses, whatever else differs"
     }
   ]
 }
